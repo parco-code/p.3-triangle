@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Triangle Detective</title>
+    <!-- Import a fun font -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&display=swap" rel="stylesheet">
+    <!-- Confetti Library for celebration -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        :root {
+            --primary: #4A90E2;
+            --success: #50E3C2;
+            --danger: #FF6B6B;
+            --bg: #F0F4F8;
+            --card-bg: #FFFFFF;
+        }
+
+        body {
+            font-family: 'Fredoka', sans-serif;
+            background-color: var(--bg);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            color: #333;
+        }
+
+        header {
+            background-color: var(--primary);
+            color: white;
+            width: 100%;
+            padding: 15px 0;
+            text-align: center;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        h1 { margin: 0; font-size: 1.8rem; }
+        p { margin: 5px 0 0; opacity: 0.9; }
+
+        .game-container {
+            background: var(--card-bg);
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            margin: 20px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            max-width: 500px;
+            width: 90%;
+            position: relative;
+            min-height: 550px;
+        }
+
+        .canvas-wrapper {
+            position: relative;
+            margin-bottom: 20px;
+            border: 3px dashed #CBD5E0;
+            border-radius: 15px;
+            background-color: #FAFAFA;
+        }
+
+        canvas {
+            display: block;
+            border-radius: 12px;
+        }
+
+        .question {
+            font-size: 1.4rem;
+            margin-bottom: 20px;
+            color: #2D3748;
+            text-align: center;
+            min-height: 60px; /* Prevent jumpiness */
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Dynamic Grid for Buttons */
+        .controls {
+            display: grid;
+            gap: 12px;
+            width: 100%;
+        }
+
+        /* Grid variants */
+        .grid-2 { grid-template-columns: 1fr 1fr; } /* 4 options or 2 options */
+        .grid-3 { grid-template-columns: 1fr 1fr 1fr; } /* 3 options */
+
+        .btn {
+            border: none;
+            border-radius: 12px;
+            padding: 20px 10px;
+            font-family: 'Fredoka', sans-serif;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            color: white;
+            font-weight: 600;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 0 rgba(0,0,0,0.2);
+            min-height: 80px;
+        }
+
+        .btn:active {
+            transform: translateY(4px);
+            box-shadow: none;
+        }
+
+        /* Colors */
+        .btn-blue { background-color: #4A90E2; }
+        .btn-green { background-color: #27ae60; }
+        .btn-orange { background-color: #e67e22; }
+        .btn-purple { background-color: #8e44ad; }
+        .btn-red { background-color: #c0392b; }
+        .btn-teal { background-color: #16a085; }
+
+        .btn span {
+            font-size: 0.8rem;
+            font-weight: 400;
+            opacity: 0.9;
+            margin-top: 4px;
+        }
+
+        .feedback {
+            height: 40px;
+            margin-top: 15px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .score-board {
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+            margin-bottom: 15px;
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: #4A5568;
+            background: #EDF2F7;
+            padding: 10px 15px;
+            border-radius: 10px;
+            box-sizing: border-box;
+            position: relative;
+            overflow: hidden; /* For progress bar */
+        }
+
+        .progress-bar {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            height: 5px;
+            background-color: var(--success);
+            width: 0%;
+            transition: width 0.5s ease;
+        }
+
+        /* End Screen Overlay */
+        #end-screen {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(255,255,255,0.95);
+            border-radius: 20px;
+            display: none; /* Hidden by default */
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 10;
+        }
+        
+        #end-screen h2 { font-size: 2.5rem; color: var(--primary); margin-bottom: 10px; }
+        #end-screen p { font-size: 1.5rem; color: #555; margin-bottom: 30px; }
+
+        /* Responsive */
+        @media (max-width: 400px) {
+            h1 { font-size: 1.5rem; }
+            .btn { padding: 15px 5px; font-size: 1rem; }
+            .grid-3 { grid-template-columns: 1fr; } /* Stack on tiny screens */
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Triangle Detective 📐</h1>
+        <p>Master the shapes!</p>
+    </header>
+
+    <div class="game-container">
+        
+        <div class="score-board">
+            <span>⭐ Score: <span id="score">0</span></span>
+            <span>Question: <span id="q-current">1</span> / <span id="q-total">10</span></span>
+            <div class="progress-bar" id="progress-bar"></div>
+        </div>
+
+        <div class="canvas-wrapper">
+            <canvas id="gameCanvas" width="350" height="300"></canvas>
+        </div>
+
+        <div class="question" id="question-text">Loading...</div>
+
+        <div class="controls" id="btn-container">
+            <!-- Buttons injected by JS -->
+        </div>
+        
+        <div class="feedback" id="feedback-text"></div>
+
+        <!-- End Screen -->
+        <div id="end-screen">
+            <h2>Game Over!</h2>
+            <p>Your Score: <span id="final-score">0</span> / <span id="final-total">0</span></p>
+            <button class="btn btn-blue" onclick="initGame()" style="width: 200px;">Play Again 🔄</button>
+        </div>
+    </div>
+
+<script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const questionTextEl = document.getElementById('question-text');
+    const btnContainer = document.getElementById('btn-container');
+    const feedbackEl = document.getElementById('feedback-text');
+    const scoreEl = document.getElementById('score');
+    const qCurrentEl = document.getElementById('q-current');
+    const qTotalEl = document.getElementById('q-total');
+    const endScreen = document.getElementById('end-screen');
+    const finalScoreEl = document.getElementById('final-score');
+    const finalTotalEl = document.getElementById('final-total');
+
+    let score = 0;
+    let currentQuestionIndex = 0;
+    let questions = [];
+    let isProcessing = false;
+
+    // --- 1. Question Generation System ---
+
+    function createQuestionBank() {
+        const bank = [];
+        
+        // Type 1: Identity (4 Questions)
+        bank.push({ type: 'identify', triangle: 'equilateral', prompt: "What type of triangle is this?", correct: 'Equilateral' });
+        bank.push({ type: 'identify', triangle: 'isosceles', prompt: "What type of triangle is this?", correct: 'Isosceles' });
+        bank.push({ type: 'identify', triangle: 'scalene', prompt: "What type of triangle is this?", correct: 'Scalene' });
+        bank.push({ type: 'identify', triangle: 'right', prompt: "What type of triangle is this?", correct: 'Right-Angled' });
+
+        // Type 2: Count Sides (3 Questions)
+        bank.push({ type: 'sides', triangle: 'equilateral', prompt: "How many equal sides does this have?", correct: 3 });
+        bank.push({ type: 'sides', triangle: 'isosceles', prompt: "How many equal sides does this have?", correct: 2 });
+        bank.push({ type: 'sides', triangle: 'scalene', prompt: "How many equal sides does this have?", correct: 0 });
+
+        // Type 3: True/False (3 Questions)
+        bank.push({ type: 'tf', triangle: 'equilateral', prompt: "Is this an Equilateral Triangle?", correct: 'Yes' });
+        bank.push({ type: 'tf', triangle: 'right', prompt: "Is this an Isosceles Triangle?", correct: 'No' }); // It's right scalene
+        bank.push({ type: 'tf', triangle: 'isosceles', prompt: "Does this triangle have 2 equal sides?", correct: 'Yes' });
+
+        // Shuffle logic (Fisher-Yates)
+        for (let i = bank.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [bank[i], bank[j]] = [bank[j], bank[i]];
+        }
+        return bank;
+    }
+
+    // --- 2. Game Loop Control ---
+
+    function initGame() {
+        score = 0;
+        currentQuestionIndex = 0;
+        questions = createQuestionBank();
+        
+        scoreEl.innerText = score;
+        qTotalEl.innerText = questions.length;
+        endScreen.style.display = 'none'; // Hide end screen
+        
+        loadQuestion();
+    }
+
+    function loadQuestion() {
+        if (currentQuestionIndex >= questions.length) {
+            endGame();
+            return;
+        }
+
+        isProcessing = false;
+        feedbackEl.innerText = "";
+        const q = questions[currentQuestionIndex];
+        
+        qCurrentEl.innerText = currentQuestionIndex + 1;
+        questionTextEl.innerText = q.prompt;
+
+        // Update Progress Bar
+        const progress = ((currentQuestionIndex) / questions.length) * 100;
+        document.getElementById('progress-bar').style.width = `${progress}%`;
+
+        // Draw the shape
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        drawTriangleByType(q.triangle);
+
+        // Generate Buttons based on question type
+        renderButtons(q);
+    }
+
+    function renderButtons(q) {
+        btnContainer.innerHTML = ''; // Clear old buttons
+        
+        let options = [];
+        let btnClass = "grid-2"; // default
+
+        if (q.type === 'identify') {
+            options = [
+                { label: 'Equilateral', sub: '3 Equal Sides', val: 'Equilateral', color: 'btn-orange' },
+                { label: 'Isosceles', sub: '2 Equal Sides', val: 'Isosceles', color: 'btn-teal' },
+                { label: 'Scalene', sub: 'No Equal Sides', val: 'Scalene', color: 'btn-red' },
+                { label: 'Right-Angled', sub: 'Has 90° Corner', val: 'Right-Angled', color: 'btn-purple' }
+            ];
+            btnClass = "grid-2";
+        } else if (q.type === 'sides') {
+            options = [
+                { label: '0', sub: 'Equal Sides', val: 0, color: 'btn-red' },
+                { label: '2', sub: 'Equal Sides', val: 2, color: 'btn-teal' },
+                { label: '3', sub: 'Equal Sides', val: 3, color: 'btn-orange' }
+            ];
+            btnClass = "grid-3";
+        } else if (q.type === 'tf') {
+            options = [
+                { label: 'Yes', sub: 'Correct', val: 'Yes', color: 'btn-green' },
+                { label: 'No', sub: 'Incorrect', val: 'No', color: 'btn-red' }
+            ];
+            btnClass = "grid-2";
+        }
+
+        btnContainer.className = `controls ${btnClass}`;
+
+        options.forEach(opt => {
+            const btn = document.createElement('button');
+            btn.className = `btn ${opt.color}`;
+            btn.onclick = () => checkAnswer(opt.val);
+            btn.innerHTML = `${opt.label} <br><span>${opt.sub}</span>`;
+            btnContainer.appendChild(btn);
+        });
+    }
+
+    function checkAnswer(userVal) {
+        if (isProcessing) return;
+        isProcessing = true;
+
+        const q = questions[currentQuestionIndex];
+        const isCorrect = (userVal === q.correct);
+
+        if (isCorrect) {
+            feedbackEl.innerText = "Correct! 🎉";
+            feedbackEl.style.color = "#27ae60";
+            score++;
+            scoreEl.innerText = score;
+            triggerConfetti();
+        } else {
+            feedbackEl.innerText = `Oops! The answer was ${q.correct}.`;
+            feedbackEl.style.color = "#e74c3c";
+        }
+
+        // Wait before next question
+        setTimeout(() => {
+            currentQuestionIndex++;
+            loadQuestion();
+        }, 2000);
+    }
+
+    function endGame() {
+        finalScoreEl.innerText = score;
+        finalTotalEl.innerText = questions.length;
+        endScreen.style.display = 'flex';
+        
+        if (score === questions.length) {
+            triggerConfetti();
+            setTimeout(triggerConfetti, 500); // Double confetti for perfect score
+        }
+    }
+
+    // --- 3. Drawing Logic (Same as before but parameterized) ---
+
+    function drawTriangleByType(type) {
+        const centerX = canvas.width / 2;
+        const centerY = canvas.height / 2 + 50; 
+        let A, B, C;
+
+        // Helper for random variation (-15 to +15 pixels)
+        // This ensures the triangles look different every time
+        const jitter = () => (Math.random() - 0.5) * 30;
+
+        if (type === 'equilateral') {
+            // Randomize size slightly
+            const size = 160 + jitter();
+            const height = size * (Math.sqrt(3)/2);
+            A = { x: centerX - size/2, y: centerY };
+            B = { x: centerX + size/2, y: centerY };
+            C = { x: centerX, y: centerY - height };
+            drawTriangle(A, B, C);
+            drawTick(A, B, 1); drawTick(B, C, 1); drawTick(C, A, 1);
+
+        } else if (type === 'isosceles') {
+            // Randomize width and height
+            const base = 120 + jitter();
+            const height = 200 + jitter();
+            A = { x: centerX - base/2, y: centerY };
+            B = { x: centerX + base/2, y: centerY };
+            C = { x: centerX, y: centerY - height };
+            drawTriangle(A, B, C);
+            drawTick(C, A, 2); drawTick(B, C, 2);
+
+        } else if (type === 'scalene') {
+            // Strongly randomize scalene so it looks different every time
+            A = { x: 60 + Math.random() * 40, y: centerY };
+            B = { x: 300 + Math.random() * 20, y: centerY }; 
+            C = { x: 120 + jitter(), y: 60 + jitter() };      
+            drawTriangle(A, B, C);
+
+        } else if (type === 'right') {
+            const h = 120 + jitter(); 
+            const b = 160 + jitter();
+            A = { x: centerX - 60, y: centerY }; // Corner
+            B = { x: centerX - 60 + b, y: centerY }; 
+            C = { x: centerX - 60, y: centerY - h };
+            drawTriangle(A, B, C);
+            drawRightAngleSymbol(A, 25);
+        }
+    }
+
+    function drawTriangle(p1, p2, p3) {
+        ctx.beginPath();
+        ctx.moveTo(p1.x, p1.y);
+        ctx.lineTo(p2.x, p2.y);
+        ctx.lineTo(p3.x, p3.y);
+        ctx.closePath();
+        ctx.fillStyle = '#E2E8F0';
+        ctx.fill();
+        ctx.lineWidth = 5;
+        ctx.strokeStyle = '#2D3748';
+        ctx.lineJoin = 'round';
+        ctx.stroke();
+        drawDot(p1); drawDot(p2); drawDot(p3);
+    }
+
+    function drawDot(p) {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 6, 0, Math.PI * 2);
+        ctx.fillStyle = '#4A90E2';
+        ctx.fill();
+    }
+
+    function drawRightAngleSymbol(corner, size) {
+        ctx.beginPath();
+        ctx.strokeStyle = '#E71D36';
+        ctx.lineWidth = 3;
+        ctx.moveTo(corner.x + size, corner.y);
+        ctx.lineTo(corner.x + size, corner.y - size);
+        ctx.lineTo(corner.x, corner.y - size);
+        ctx.stroke();
+    }
+
+    function drawTick(p1, p2, count) {
+        const midX = (p1.x + p2.x) / 2;
+        const midY = (p1.y + p2.y) / 2;
+        const angle = Math.atan2(p2.y - p1.y, p2.x - p1.x);
+        
+        ctx.strokeStyle = '#E71D36';
+        ctx.lineWidth = 3;
+        const tickLen = 10;
+        const gap = 6;
+
+        for(let i = 0; i < count; i++) {
+            let offset = (i - (count-1)/2) * gap;
+            let tx = midX + Math.cos(angle) * offset;
+            let ty = midY + Math.sin(angle) * offset;
+
+            ctx.beginPath();
+            ctx.moveTo(tx + Math.cos(angle + Math.PI/2) * tickLen, ty + Math.sin(angle + Math.PI/2) * tickLen);
+            ctx.lineTo(tx + Math.cos(angle - Math.PI/2) * tickLen, ty + Math.sin(angle - Math.PI/2) * tickLen);
+            ctx.stroke();
+        }
+    }
+
+    function triggerConfetti() {
+        confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
+    }
+
+    // Start!
+    initGame();
+
+</script>
+
+</body>
+</html>
